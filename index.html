@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f4f8; padding: 10px; margin: 0; }
+        .container { max-width: 100%; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-top: 8px solid #3498db; }
+        .stats { display: flex; justify-content: space-between; font-weight: bold; color: #2980b9; margin-bottom: 15px; font-size: 0.9em; }
+        .badge { background: #3498db; color: white; padding: 3px 10px; border-radius: 12px; }
+        #game-area, #joke-area { display: block; }
+        #joke-area { display: none; text-align: center; padding: 20px; }
+        .q-text { font-size: 1.1em; line-height: 1.4; color: #333; margin-bottom: 20px; }
+        .input-box { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 15px; }
+        input[type="number"] { width: 100px; padding: 10px; border: 2px solid #3498db; border-radius: 8px; font-size: 1.1em; }
+        .btn { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; margin-bottom: 8px; }
+        .btn-check { background: #2ecc71; color: white; font-size: 1.1em; }
+        .btn-next { background: #3498db; color: white; display: none; }
+        .btn-joke { background: #9b59b6; color: white; margin-top: 15px; }
+        .panel { display: none; background: #fff9c4; padding: 12px; border-radius: 8px; margin-top: 10px; border-left: 5px solid #f1c40f; font-size: 0.9em; }
+        .feedback { display: none; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; margin-top: 10px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="game-area">
+        <div class="stats">
+            <div>Level <span id="lvl-num" class="badge">1</span></div>
+            <div style="color:#27ae60">Progressie: <span id="score-num">0</span>/2</div>
+        </div>
+        
+        <h3 id="ex-title" style="margin-top:0;">Laden...</h3>
+        
+        <div id="ex-desc" class="q-text">Een moment geduld, de situatie wordt geladen...</div>
+
+        <div class="input-box">
+            <b>Jouw antwoord:</b><br>
+            <input type="number" id="ans-input" step="0.1" placeholder="?"> <b>cm/m</b>
+        </div>
+
+        <button class="btn btn-check" id="btn-check" onclick="check()">Controleren ✅</button>
+        <button class="btn btn-next" id="btn-next" onclick="generateExercise()">Volgende Vraag 🚀</button>
+        
+        <div style="display:flex; gap: 10px;">
+            <button class="btn" style="background:#f1c40f; width: 50%;" onclick="toggle('hint-box')">💡 Tip</button>
+            <button class="btn" style="background:#95a5a6; width: 50%; color: white;" onclick="toggle('theory-box')">📖 Theorie</button>
+        </div>
+
+        <div id="hint-box" class="panel"></div>
+        <div id="theory-box" class="panel">
+            <b>Pythagoras:</b> $a^2 + b^2 = c^2$<br>
+            - Schuine zijde nodig? $\sqrt{a^2 + b^2}$<br>
+            - Korte zijde nodig? $\sqrt{c^2 - b^2}$
+        </div>
+        <div id="feedback-box" class="feedback"></div>
+    </div>
+
+    <div id="joke-area">
+        <h2 style="color:#9b59b6;">LEVEL UP! 🎉</h2>
+        <p id="joke-content" style="font-style: italic; font-size: 1.2em; min-height: 80px;"></p>
+        <button class="btn btn-joke" onclick="proceedToNextLevel()">Ik ben klaar voor het volgende level! 💪</button>
+    </div>
+</div>
+
+<script>
+    var state = { level: 1, correct: 0, answer: 0 };
+
+    var scenarios = {
+        1: { t: "📱 Smartphone Scherm", d: "Je nieuwe iPhone is {a} cm breed en {b} cm hoog. Bereken de diagonaal.", u: "cm", type: "c" },
+        2: { t: "🛹 Skate Ramp", d: "De schuine zijde van je ramp is {c} cm en de hoogte is {a} cm. Hoe lang is de basis op de grond?", u: "cm", type: "a" },
+        3: { t: "🎸 Festival Stage", d: "Een kabel van {c} meter loopt van de top van een paal naar de grond. De paal is {a} meter hoog. Hoe ver van de paal zit de kabel in de grond?", u: "m", type: "a" },
+        4: { t: "📦 Gaming PC Case", d: "De doos is {a} cm lang, {b} cm breed en {h} cm hoog. Wat is de maximale lengte van de lichaamsdiagonaal?", u: "cm", type: "3d" }
+    };
+
+    var jokes = [
+        "Waarom was de rechthoekige driehoek zo zenuwachtig? <br><b>Omdat hij wist dat hij nooit 'juist' (90°) zou zijn zonder Pythagoras!</b>",
+        "Wat zei de leraar tegen de cirkel? <br><b>'Je bent zinloos, je hebt geen enkel punt (hoek)!'</b>",
+        "Hoe noem je een overleden Pythagoras? <br><b>Een ex-ponent!</b>"
+    ];
+
+    function generateExercise() {
+        document.getElementById('game-area').style.display = "block";
+        document.getElementById('joke-area').style.display = "none";
+        document.getElementById('feedback-box').style.display = "none";
+        document.getElementById('btn-next').style.display = "none";
+        document.getElementById('btn-check').style.display = "block";
+        document.getElementById('ans-input').value = "";
+        
+        var cur = state.level > 4 ? 4 : state.level;
+        var s = scenarios[cur];
+        var a, b, c, h, text = s.d, hint = "";
+
+        if (s.type === "c") {
+            a = Math.floor(Math.random() * 5) + 12; b = Math.floor(Math.random() * 4) + 8;
+            state.answer = Math.sqrt(a*a + b*b).toFixed(1);
+            text = text.replace("{a}", a).replace("{b}", b);
+            hint = "Bereken $c = \\sqrt{"+a+"^2 + "+b+"^2}$";
+        } else if (s.type === "a") {
+            c = Math.floor(Math.random() * 10) + 20; a = Math.floor(Math.random() * 5) + 10;
+            state.answer = Math.sqrt(c*c - a*a).toFixed(1);
+            text = text.replace("{c}", c).replace("{a}", a);
+            hint = "Bereken korte zijde $= \\sqrt{"+c+"^2 - "+a+"^2}$";
+        } else {
+            a = 20; b = 15; h = 10;
+            
+            state.answer = Math.sqrt(a*a + b*b + h*h).toFixed(1);
+            text = text.replace("{a}", a).replace("{b}", b).replace("{h}", h);
+            hint = "Gebruik 3D-Pythagoras: $\\sqrt{a^2 + b^2 + h^2}$";
+        }
+
+        document.getElementById('lvl-num').innerText = state.level;
+        document.getElementById('score-num').innerText = state.correct;
+        document.getElementById('ex-title').innerText = s.t;
+        document.getElementById('ex-desc').innerHTML = text;
+        document.getElementById('hint-box').innerHTML = "<b>Tip:</b> " + hint;
+        
+        if (window.MathJax) MathJax.typeset();
+    }
+
+    function check() {
+        var val = parseFloat(document.getElementById('ans-input').value);
+        var fb = document.getElementById('feedback-box');
+        fb.style.display = "block";
+
+        if (Math.abs(val - state.answer) < 0.2) {
+            state.correct++;
+            if (state.correct >= 2) {
+                showJoke();
+            } else {
+                fb.innerHTML = "✅ Juist! Nog één goed antwoord voor het volgende level.";
+                fb.className = "feedback success";
+                document.getElementById('btn-check').style.display = "none";
+                document.getElementById('btn-next').style.display = "block";
+            }
+        } else {
+            fb.innerHTML = "❌ Bijna! Gebruik de tip en rond af op 1 cijfer.";
+            fb.className = "feedback error";
+        }
+    }
+
+    function showJoke() {
+        document.getElementById('game-area').style.display = "none";
+        document.getElementById('joke-area').style.display = "block";
+        var jokeIdx = (state.level - 1) % jokes.length;
+        document.getElementById('joke-content').innerHTML = jokes[jokeIdx];
+    }
+
+    function proceedToNextLevel() {
+        state.level++;
+        state.correct = 0;
+        generateExercise();
+    }
+
+    function toggle(id) {
+        var x = document.getElementById(id);
+        x.style.display = (x.style.display === "block") ? "none" : "block";
+    }
+
+    // Start de app direct
+    generateExercise();
+</script>
+
+</body>
+</html>
